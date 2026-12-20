@@ -21,39 +21,47 @@ if not exist "%KSPDIR%\GameData\000_Harmony\0Harmony.dll" goto :noharmony
 
 rem Writing into Program Files needs administrator rights.
 fltmc >nul 2>nul
-if not errorlevel 1 goto :admin_ok
+if "%ERRORLEVEL%"=="0" goto :admin_ok
 echo %KSPDIR% | findstr /i "Program Files" >nul
-if not errorlevel 1 goto :need_admin
+if "%ERRORLEVEL%"=="0" goto :need_admin
 :admin_ok
 
-where dotnet >nul 2>nul
-if not errorlevel 1 goto :build
+rem We need an SDK to build - a bare "dotnet" (runtime only) is not enough.
+set "HAS_SDK="
+for /f "delims=" %%i in ('dotnet --list-sdks 2^>nul ^| findstr /b /r "[0-9]"') do if not defined HAS_SDK set "HAS_SDK=1"
+if defined HAS_SDK goto :build
 
 echo The .NET SDK was not found on this computer.
 echo Downloading and installing it now - this may take a few minutes, please wait.
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -UseBasicParsing https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1"
-if errorlevel 1 goto :nodotnet
+if not "%ERRORLEVEL%"=="0" goto :nodotnet
 powershell -NoProfile -ExecutionPolicy Bypass -File dotnet-install.ps1 -Channel 8.0
-if errorlevel 1 goto :nodotnet
+if not "%ERRORLEVEL%"=="0" goto :nodotnet
 set "PATH=%USERPROFILE%\.dotnet;%PATH%"
-where dotnet >nul 2>nul
-if errorlevel 1 goto :nodotnet
+set "HAS_SDK="
+for /f "delims=" %%i in ('dotnet --list-sdks 2^>nul ^| findstr /b /r "[0-9]"') do if not defined HAS_SDK set "HAS_SDK=1"
+if not defined HAS_SDK goto :nodotnet
 
 :build
 echo [1/3] Building MJCodeLocalization (Russian texts)...
 dotnet build "src\MJCodeLocalization\MJCodeLocalization.csproj" -c Release -p:KSPDir="%KSPDIR%" --nologo -v minimal
-if errorlevel 1 goto :fail
+if not "%ERRORLEVEL%"=="0" goto :fail
 
 echo.
 echo [2/3] Building MJAircraftApproach (approach and landing)...
 dotnet build "src\MJAircraftApproach\MJAircraftApproach.csproj" -c Release -p:KSPDir="%KSPDIR%" --nologo -v minimal
-if errorlevel 1 goto :fail
+if not "%ERRORLEVEL%"=="0" goto :fail
 
 echo.
 echo [3/3] Building MJAircraftDiagnostics (diagnostics window)...
 dotnet build "src\MJAircraftDiagnostics\MJAircraftDiagnostics.csproj" -c Release -p:KSPDir="%KSPDIR%" --nologo -v minimal
-if errorlevel 1 goto :fail
+if not "%ERRORLEVEL%"=="0" goto :fail
+
+rem Belt and braces: never copy files that do not exist.
+if not exist "src\MJCodeLocalization\bin\Release\net48\MJCodeLocalization.dll" goto :fail
+if not exist "src\MJAircraftApproach\bin\Release\net48\MJAircraftApproach.dll" goto :fail
+if not exist "src\MJAircraftDiagnostics\bin\Release\net48\MJAircraftDiagnostics.dll" goto :fail
 
 echo.
 echo Installing plugins into GameData...
@@ -62,16 +70,16 @@ if not exist "%KSPDIR%\GameData\MJAircraftApproach\Plugins" mkdir "%KSPDIR%\Game
 if not exist "%KSPDIR%\GameData\MJAircraftDiagnostics\Plugins" mkdir "%KSPDIR%\GameData\MJAircraftDiagnostics\Plugins"
 
 copy /Y "src\MJCodeLocalization\bin\Release\net48\MJCodeLocalization.dll" "%KSPDIR%\GameData\MJCodeLocalization\Plugins\" >nul
-if errorlevel 1 goto :need_admin
+if not "%ERRORLEVEL%"=="0" goto :need_admin
 copy /Y "src\MJAircraftApproach\bin\Release\net48\MJAircraftApproach.dll" "%KSPDIR%\GameData\MJAircraftApproach\Plugins\" >nul
-if errorlevel 1 goto :need_admin
+if not "%ERRORLEVEL%"=="0" goto :need_admin
 copy /Y "src\MJAircraftDiagnostics\bin\Release\net48\MJAircraftDiagnostics.dll" "%KSPDIR%\GameData\MJAircraftDiagnostics\Plugins\" >nul
-if errorlevel 1 goto :need_admin
+if not "%ERRORLEVEL%"=="0" goto :need_admin
 
 echo Installing the Russian translation file...
 if exist "%KSPDIR%\GameData\MechJeb2\Localization\ru.cfg" if not exist "%KSPDIR%\GameData\MechJeb2\Localization\ru.cfg.bak" copy "%KSPDIR%\GameData\MechJeb2\Localization\ru.cfg" "%KSPDIR%\GameData\MechJeb2\Localization\ru.cfg.bak" >nul
 copy /Y "translation\MechJeb2\Localization\ru.cfg" "%KSPDIR%\GameData\MechJeb2\Localization\ru.cfg" >nul
-if errorlevel 1 goto :need_admin
+if not "%ERRORLEVEL%"=="0" goto :need_admin
 
 echo.
 echo ============================================================
