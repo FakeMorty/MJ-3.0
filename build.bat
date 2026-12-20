@@ -135,8 +135,14 @@ exit /b 1
 :nodotnet
 echo.
 echo ERROR: could not install the .NET SDK automatically.
-echo Install it manually from https://dotnet.microsoft.com/download
-echo (the .NET 8 SDK), then run this script again.
+echo.
+echo Do it by hand - pick one option:
+echo   1. Open https://dotnet.microsoft.com/download/dotnet/8.0
+echo      and run the ".NET SDK x64" installer (about 200 MB), OR
+echo   2. Type in this window:
+echo        winget install Microsoft.DotNet.SDK.8
+echo.
+echo Then run build.bat again - it will see the SDK and build.
 echo.
 pause
 exit /b 1
