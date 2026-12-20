@@ -15,6 +15,7 @@
     <Reference Include="UnityEngine"><HintPath>$(KSPDir)/KSP_x64_Data/Managed/UnityEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(KSPDir)/KSP_x64_Data/Managed/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(KSPDir)/KSP_x64_Data/Managed/UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(KSPDir)/KSP_x64_Data/Managed/UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="MechJeb2"><HintPath>$(KSPDir)/GameData/MechJeb2/Plugins/MechJeb2.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="MechJebLib"><HintPath>$(KSPDir)/GameData/MechJeb2/Plugins/MechJebLib.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="MechJebLibBindings"><HintPath>$(KSPDir)/GameData/MechJeb2/Plugins/MechJebLibBindings.dll</HintPath><Private>false</Private></Reference>
