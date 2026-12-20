@@ -32,16 +32,23 @@ for /f "delims=" %%i in ('dotnet --list-sdks 2^>nul ^| findstr /b /r "[0-9]"') d
 if defined HAS_SDK goto :build
 
 echo The .NET SDK was not found on this computer.
-echo Downloading and installing it now - this may take a few minutes, please wait.
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -UseBasicParsing https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1"
+echo It will be downloaded now - about 200 MB, ONCE EVER.
+echo This is the slowest part of the whole setup: depending on
+echo your connection it may take anywhere from 5 to 30 minutes.
+echo DO NOT close this window - you may minimize it instead.
+echo.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1"
 if not "%ERRORLEVEL%"=="0" goto :nodotnet
-powershell -NoProfile -ExecutionPolicy Bypass -File dotnet-install.ps1 -Channel 8.0
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; & .\dotnet-install.ps1 -Channel 8.0"
 if not "%ERRORLEVEL%"=="0" goto :nodotnet
 set "PATH=%USERPROFILE%\.dotnet;%PATH%"
 set "HAS_SDK="
 for /f "delims=" %%i in ('dotnet --list-sdks 2^>nul ^| findstr /b /r "[0-9]"') do if not defined HAS_SDK set "HAS_SDK=1"
 if not defined HAS_SDK goto :nodotnet
+echo.
+echo .NET SDK installed - starting the build.
+echo.
 
 :build
 echo [1/3] Building MJCodeLocalization (Russian texts)...
@@ -135,8 +142,14 @@ exit /b 1
 :nodotnet
 echo.
 echo ERROR: could not install the .NET SDK automatically.
-echo Install it manually from https://dotnet.microsoft.com/download
-echo (the .NET 8 SDK), then run this script again.
+echo.
+echo Do it by hand - pick one option:
+echo   1. Open https://dotnet.microsoft.com/download/dotnet/8.0
+echo      and run the ".NET SDK x64" installer (about 200 MB), OR
+echo   2. Type in this window:
+echo        winget install Microsoft.DotNet.SDK.8
+echo.
+echo Then run build.bat again - it will see the SDK and build.
 echo.
 pause
 exit /b 1
