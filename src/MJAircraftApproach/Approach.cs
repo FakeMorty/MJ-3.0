@@ -1,4 +1,3 @@
-extern alias JetBrainsAnnotations;
 using System;
 using HarmonyLib;
 using MuMech;
