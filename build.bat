@@ -66,22 +66,31 @@ echo [3/3] Building MJAircraftDiagnostics (diagnostics window)...
 dotnet build "src\MJAircraftDiagnostics\MJAircraftDiagnostics.csproj" -c Release -p:KSPDir="%KSPDIR%" --nologo -v minimal
 if not "%ERRORLEVEL%"=="0" goto :fail
 
+echo.
+echo [4/4] Building MJSSTO (SSTO editor panel + autopilot)...
+dotnet build "src\MJSSTO\MJSSTO.csproj" -c Release -p:KSPDir="%KSPDIR%" --nologo -v minimal
+if not "%ERRORLEVEL%"=="0" goto :fail
+
 rem Belt and braces: never copy files that do not exist.
 if not exist "src\MJCodeLocalization\bin\Release\net48\MJCodeLocalization.dll" goto :fail
 if not exist "src\MJAircraftApproach\bin\Release\net48\MJAircraftApproach.dll" goto :fail
 if not exist "src\MJAircraftDiagnostics\bin\Release\net48\MJAircraftDiagnostics.dll" goto :fail
+if not exist "src\MJSSTO\bin\Release\net48\MJSSTO.dll" goto :fail
 
 echo.
 echo Installing plugins into GameData...
 if not exist "%KSPDIR%\GameData\MJCodeLocalization\Plugins" mkdir "%KSPDIR%\GameData\MJCodeLocalization\Plugins"
 if not exist "%KSPDIR%\GameData\MJAircraftApproach\Plugins" mkdir "%KSPDIR%\GameData\MJAircraftApproach\Plugins"
 if not exist "%KSPDIR%\GameData\MJAircraftDiagnostics\Plugins" mkdir "%KSPDIR%\GameData\MJAircraftDiagnostics\Plugins"
+if not exist "%KSPDIR%\GameData\MJSSTO\Plugins" mkdir "%KSPDIR%\GameData\MJSSTO\Plugins"
 
 copy /Y "src\MJCodeLocalization\bin\Release\net48\MJCodeLocalization.dll" "%KSPDIR%\GameData\MJCodeLocalization\Plugins\" >nul
 if not "%ERRORLEVEL%"=="0" goto :need_admin
 copy /Y "src\MJAircraftApproach\bin\Release\net48\MJAircraftApproach.dll" "%KSPDIR%\GameData\MJAircraftApproach\Plugins\" >nul
 if not "%ERRORLEVEL%"=="0" goto :need_admin
 copy /Y "src\MJAircraftDiagnostics\bin\Release\net48\MJAircraftDiagnostics.dll" "%KSPDIR%\GameData\MJAircraftDiagnostics\Plugins\" >nul
+if not "%ERRORLEVEL%"=="0" goto :need_admin
+copy /Y "src\MJSSTO\bin\Release\net48\MJSSTO.dll" "%KSPDIR%\GameData\MJSSTO\Plugins\" >nul
 if not "%ERRORLEVEL%"=="0" goto :need_admin
 
 echo Installing the Russian translation file...
@@ -97,6 +106,8 @@ echo  1. Start Kerbal Space Program and set the language to Russian.
 echo  2. In MechJeb windows the text should now be in Russian.
 echo  3. Aircraft Approach ^& Autoland: the plane should fly a clean
 echo     approach without circling, and climb over hills ahead.
+echo  4. SSTO: open the "SSTO" window (Flight) or the assessment
+echo     panel (SPH/VAB) to check a spaceplane before flying it.
 echo.
 echo  If something goes wrong: send a screenshot of this window,
 echo  and attach the file KSP.log (it is next to the KSP exe).
