@@ -40,7 +40,8 @@ echo DO NOT close this window - you may minimize it instead.
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1"
 if not "%ERRORLEVEL%"=="0" goto :nodotnet
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; & .\dotnet-install.ps1 -Channel 8.0"
+rem .NET 10 is LTS - supported until November 2028. (8.0 went EOL in Nov 2026.)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; & .\dotnet-install.ps1 -Channel 10.0"
 if not "%ERRORLEVEL%"=="0" goto :nodotnet
 set "PATH=%USERPROFILE%\.dotnet;%PATH%"
 set "HAS_SDK="
@@ -144,10 +145,10 @@ echo.
 echo ERROR: could not install the .NET SDK automatically.
 echo.
 echo Do it by hand - pick one option:
-echo   1. Open https://dotnet.microsoft.com/download/dotnet/8.0
+echo   1. Open https://dotnet.microsoft.com/download/dotnet/10.0
 echo      and run the ".NET SDK x64" installer (about 200 MB), OR
 echo   2. Type in this window:
-echo        winget install Microsoft.DotNet.SDK.8
+echo        winget install Microsoft.DotNet.SDK.10
 echo.
 echo Then run build.bat again - it will see the SDK and build.
 echo.
