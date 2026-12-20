@@ -80,6 +80,23 @@ namespace MJCodeLocalization
             ["Qα limit has been clamped to between 0 and 10000 Pa-rad"] =
                 "Ограничение Qα приведено к диапазону от 0 до 10000 Па·рад",
 
+            // Toolbar button tooltips.
+            ["MechJeb Execute Next Node"] = "MechJeb — выполнить следующий манёвр",
+            ["MechJeb Autostage Once"] = "MechJeb — однократное отделение ступени",
+            ["MechJeb Auto-warp"] = "MechJeb — авто-ускорение времени",
+
+            // Screen messages.
+            ["Maneuver burn vector not set"] = "Вектор манёвра не задан",
+            ["No maneuver nodes"] = "Нет манёвровых точек",
+
+            // Startup compatibility dialogs.
+            ["Incompatible Mods Detected"] = "Обнаружены несовместимые моды",
+            ["Outdated Firespitter version detected"] = "Обнаружена устаревшая версия Firespitter",
+            ["You are using a version of Firespitter that does not run properly on KSP 1.8+\n" +
+             "This version may prevent the game from loading properly and may create problems for other mods"] =
+                "Вы используете версию Firespitter, которая работает некорректно на KSP 1.8+\n" +
+                "Эта версия может помешать нормальной загрузке игры и вызвать проблемы у других модов",
+
             // Other windows.
             ["Automation"] = "Автоматизация",
             ["RCS Manual Pid"] = "ПИД РСУ вручную",
@@ -194,6 +211,22 @@ namespace MJCodeLocalization
             new[] { " - ETA: ", " — Осталось: " },
             new[] { " - Settings", " — Настройки" },
             new[] { " of ", " из ", "Индекс " },
+
+            // Composed startup compatibility dialog: fixed sentences around the
+            // version numbers and the list of mods.
+            new[] { "Some installed mods may be incompatible with this version of Kerbal Space Program. " +
+                    "Features may be broken or disabled. Please check for updates to the listed mods.",
+                    "Некоторые установленные моды могут быть несовместимы с этой версией Kerbal Space Program. " +
+                    "Возможности могут быть сломаны или отключены. Проверьте обновления перечисленных модов." },
+            new[] { "\n\nThese mods are incompatible with KSP ", "\n\nЭти моды несовместимы с KSP " },
+            new[] { "\n\nThese mods are incompatible with Unity ", "\n\nЭти моды несовместимы с Unity " },
+
+            // Export confirmation screen message (the file path follows).
+            new[] { "Exported as\n", "Экспортировано в\n" },
+
+            // Warp helper sentence: "<label> <time> before <target>." — the
+            // guard matches the Russian label of the same sentence only.
+            new[] { " before ", " — ", "Ускорение:" },
         };
 
         private const int MaxPasses = 4;

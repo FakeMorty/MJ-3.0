@@ -40,7 +40,7 @@ IGNORE = {
     'SmoothIn', 'SmoothOut', 'phiVector', 'MaxStoppingTime', 'RollControlRange',
     'ControlTorque', 'TargetTorque', 'Actuation',
     'RCS', 'MechJeb ',
-    ' before ', '\\nASL:', 'ASL: ',
+    '\\nASL:', 'ASL: ',
 }
 
 problems = []
@@ -57,12 +57,23 @@ def section(text, marker):
 
 source = dictionary_path.read_text(encoding='utf-8')
 
-map_entry = re.compile(r'\["((?:[^"\\]|\\.)*)"\]\s*=\s*"((?:[^"\\]|\\.)*)"')
-exact_pairs = map_entry.findall(section(source, 'Exact = new Dictionary'))
-prefix_pairs = map_entry.findall(section(source, 'Prefix = new Dictionary'))
-replace_rule = re.compile(r'new\[\]\s*\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"'
-                          r'(?:\s*,\s*"((?:[^"\\]|\\.)*)")?\s*\}')
-replace_rules = replace_rule.findall(section(source, 'Replace ='))
+string = r'"(?:[^"\\]|\\.)*"'
+side = rf'(?:{string}(?:\s*\+\s*{string})*)'
+map_entry = re.compile(rf'\[({side})\]\s*=\s*({side})')
+replace_rule = re.compile(rf'new\[\]\s*\{{\s*({side})\s*,\s*({side})(?:\s*,\s*({side}))?\s*\}}')
+
+
+def joined(match_side):
+    # C# "part one" + "part two" concatenation becomes the runtime string.
+    return ''.join(re.findall(r'"((?:[^"\\]|\\.)*)"', match_side))
+
+
+exact_pairs = [(joined(k), joined(v)) for k, v in
+               map_entry.findall(section(source, 'Exact = new Dictionary'))]
+prefix_pairs = [(joined(k), joined(v)) for k, v in
+                map_entry.findall(section(source, 'Prefix = new Dictionary'))]
+replace_rules = [tuple(joined(part) if part is not None else None for part in rule)
+                 for rule in replace_rule.findall(section(source, 'Replace ='))]
 
 exact = dict(exact_pairs)
 prefix = dict(prefix_pairs)
