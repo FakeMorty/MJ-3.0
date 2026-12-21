@@ -34,8 +34,42 @@ namespace MJAircraftApproach
         internal const double FinalVelAlign = 0.7;
         internal const double IapVelAlign = 0.5;
 
+        // Sharper turns on our approach phases: MechJeb's airplane bank
+        // default (30 deg) turns at ~4 deg/s (radius ~1130 m at 80 m/s);
+        // 40 deg gives ~5.9 deg/s (radius ~780 m). The cap is raised only
+        // while our phases run and the pilot's value is restored after;
+        // MechJeb's own "roll limit" setting still wins if it is lower.
+        internal const double ApproachBankAngle = 40.0;
+        internal static bool BankOverridden;
+        private static MechJebModuleAirplaneAutopilot bankOwner;
+        private static double savedBank;
+
+        internal static void SharpenBank(MechJebModuleSpaceplaneAutopilot ap)
+        {
+            MechJebModuleAirplaneAutopilot air = ap.Autopilot;
+            if (air == null) return;
+            if (!BankOverridden)
+            {
+                bankOwner = air;
+                savedBank = air.BankAngle;
+                BankOverridden = true;
+            }
+            if (air.BankAngle < ApproachBankAngle)
+                air.BankAngle = ApproachBankAngle;
+        }
+
+        internal static void RestoreBank()
+        {
+            if (!BankOverridden) return;
+            // Only put the old value back if nobody changed it meanwhile.
+            if (bankOwner != null && Math.Abs(bankOwner.BankAngle - ApproachBankAngle) < 1e-6)
+                bankOwner.BankAngle = savedBank;
+            bankOwner = null;
+            BankOverridden = false;
+        }
+
         // Carrot (sliding target) guidance: a fixed point inside the turn
-        // radius (~1530 m at 80 m/s and 3 °/s) makes the aircraft orbit it.
+        // radius makes the aircraft orbit it; keep the lead well outside it.
         internal const double LeadMinimum = 2500.0;
         internal const double LeadPerCrossTrack = 1.73;       // 30° intercept
         internal const double RunOnLimit = 800.0;             // join the line no further than touchdown+800
@@ -127,9 +161,14 @@ namespace MJAircraftApproach
             return ap.runway.body.GetWorldSurfacePosition(lat, lon, alt);
         }
 
+        // Never capture the final while flying away from the runway
+        // (VelAlign <= 0): at a sharp turn rate a wrong-way capture forces
+        // a 180 degree turn at the FAP itself and the aircraft flares off
+        // the centreline. Mirrored in tools/approach_sim.py.
         internal static bool StraightIn(in Frame f) =>
-            (f.BearingError < ConeAngle && f.Along < f.FapS + StraightInOffset) ||
-            f.DistanceFap < NearFapDistance;
+            ((f.BearingError < ConeAngle && f.Along < f.FapS + StraightInOffset) ||
+             f.DistanceFap < NearFapDistance) &&
+            f.VelAlign > 0.0;
 
         // One evaluation of the approach state machine; returns the target
         // vector for the approach phases, or null when MechJeb should run
@@ -298,16 +337,38 @@ namespace MJAircraftApproach
             try
             {
                 if (__instance.runway.body == null) return true;
+
+                // An approach speed above 150 m/s makes the turn radius tens
+                // of kilometres wide - the aircraft then circles the field
+                // instead of turning in. Reset to the stock default once.
+                if (__instance.approachSpeed > 150.0)
+                {
+                    double bad = __instance.approachSpeed;
+                    __instance.approachSpeed.Val = 80.0;
+                    ScreenMessages.PostScreenMessage(
+                        string.Format("MJ: скорость захода {0:F0} м/с нереалистична — исправлено на 80 м/с", bad),
+                        6f, ScreenMessageStyle.UPPER_CENTER);
+                }
+
                 if (Approach.Step(__instance, out Vector3d target))
                 {
+                    Approach.SharpenBank(__instance); // tighter turns on our phases
+                    // Refresh the descent target ourselves as well: it must be
+                    // the clamped value for this same target (our Postfix on
+                    // GetAutolandTargetVerticalSpeed), so the aircraft holds
+                    // its glide path even if a Drive loop skips the stock call.
+                    __instance.Autopilot.VertSpeedTarget =
+                        __instance.GetAutolandTargetVerticalSpeed(target);
                     __result = target;
                     return false; // skip MechJeb's broken approach geometry
                 }
-                return true;      // flare / rollout: MechJeb's own logic
+                Approach.RestoreBank(); // flare / rollout: stock bank settings
+                return true;            // MechJeb's own logic
             }
             catch (Exception e)
             {
                 Debug.LogWarning("[MJAircraftApproach] guidance failed, using stock logic: " + e.Message);
+                Approach.RestoreBank();
                 return true;
             }
         }
@@ -388,8 +449,20 @@ namespace MJAircraftApproach
             }
         }
 
+        private void LateUpdate()
+        {
+            // If autoland was disengaged mid-approach, Drive stops calling
+            // the target patch; put the pilot's bank setting back here.
+            if (!Approach.BankOverridden) return;
+            Vessel v = FlightGlobals.ActiveVessel;
+            MechJebCore core = v == null ? null : v.GetMasterMechJeb();
+            var sp = core == null ? null : core.GetComputerModule<MechJebModuleSpaceplaneAutopilot>();
+            if (sp == null || !sp.Enabled) Approach.RestoreBank();
+        }
+
         private void OnDestroy()
         {
+            Approach.RestoreBank();
             if (harmony != null) harmony.UnpatchAll(HarmonyId);
         }
     }

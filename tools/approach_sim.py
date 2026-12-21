@@ -23,7 +23,10 @@ TURN_LINE = FAP_S - 1000.0         # east of this line: go around to capture
 RUNWAY_ALT = 69.0
 GLIDESLOPE_DEG = 2.5
 APPROACH_SPEED = 80.0
-TURN_RATE = math.radians(3.0)      # rad/s (MechJeb targetRateOfTurn)
+TURN_RATE = math.radians(5.9)      # rad/s: bank 40 deg at 80 m/s -> g*tan(40)/80;
+                                    # Approach.ApproachBankAngle raises MechJeb's
+                                    # 30 deg default (4.0 deg/s, R=1130 m) to 40 deg
+                                    # (5.9 deg/s, R=780 m) during our approach phases
 
 # terrain clearance: margin shrinks near the runway so landing is possible
 MARGIN_FAR = 60.0
@@ -73,7 +76,7 @@ def bearing_angle(dx, dy):
     return math.degrees(math.acos(clamp(dx / n, -1.0, 1.0)))
 
 
-LEAD_MIN = 2500.0   # minimum carrot lead; must exceed the turn radius (~1530 m)
+LEAD_MIN = 2500.0   # minimum carrot lead; must exceed the turn radius (~780 m)
 LEAD_K = 1.73       # extra lead proportional to cross-track error (30° intercept)
 
 
@@ -103,7 +106,11 @@ def step_ap(pos, state, terrain):
     dist_fap = math.hypot(dfx, dfy)
     ang = bearing_angle(dfx, dfy)
     s, c = x, y
-    straight_in = (ang < 30.0 and s < FAP_S + 500.0) or dist_fap < 1000.0
+    # Never capture the final while flying the wrong way (vel_align <= 0):
+    # at a sharp turn rate a wrong-way capture forces a 180 deg turn at the
+    # FAP itself and the aircraft flares off the centreline.
+    straight_in = ((ang < 30.0 and s < FAP_S + 500.0) or dist_fap < 1000.0) \
+        and vel_align(pos) > 0.0
 
     # --- transitions ---
     if state in (START, GS):
@@ -169,6 +176,9 @@ def vertical(alt, tgt_alt, tgt_xy, pos, state, terrain, speed):
 def simulate(start_pos, start_heading_deg, start_alt, terrain, limit_s=600):
     """Fly the rules with a simple turn-rate-limited kinematic model."""
     global _VEL
+    # vel_align() reads _VEL; seed it from this scenario's start heading so
+    # the first state decision cannot inherit the previous scenario's wake.
+    _VEL = (math.cos(math.radians(start_heading_deg)), math.sin(math.radians(start_heading_deg)))
     pos = list(start_pos)
     alt = start_alt
     heading = math.radians(start_heading_deg)
