@@ -1,4 +1,5 @@
 using System;
+using MuMech;
 using UnityEngine;
 
 namespace MJSSTO
@@ -15,8 +16,44 @@ namespace MJSSTO
         private float lastScan = -10f;
         private Assessment.Result cached;
 
+        // Shared with MechJebModuleSSTO: when the edited ship has MechJeb,
+        // the panel is drawn as a native MechJeb window instead.
+        internal static EditorPanel Instance;
+
+        private void Awake()
+        {
+            Instance = this;
+        }
+
+        private void OnDestroy()
+        {
+            Instance = null;
+        }
+
+        // True when the MechJeb-integrated window owns the UI.
+        private static bool MechJebShowsWindow()
+        {
+            try
+            {
+                Ship ship = EditorLogic.fetch != null ? EditorLogic.fetch.ship : null;
+                if (ship == null || ship.Parts == null) return false;
+                foreach (Part p in ship.Parts)
+                {
+                    if (p == null) continue;
+                    for (int m = 0; m < p.Modules.Count; m++)
+                        if (p.Modules[m] is MechJebCore) return true;
+                }
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private void OnGUI()
         {
+            if (MechJebShowsWindow()) return;
             if (GUI.Button(new Rect(230, 65, 190, 25), "MJ SSTO — оценка")) visible = !visible;
             if (visible)
                 window = GUILayout.Window(724696, window, DrawWindow, "SSTO: оценка корабля (только чтение)");
@@ -29,7 +66,7 @@ namespace MJSSTO
             GUI.DragWindow();
         }
 
-        private void Draw()
+        internal void Draw()
         {
             GUILayout.Label("Цель по умолчанию: 80 км, наклонение 0° (в редакторе поле не редактируется).");
             GUILayout.Label("Формулы и допущения печатаются рядом с числами. Оценка не обещает успешный SSTO.");

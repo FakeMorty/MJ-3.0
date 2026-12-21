@@ -337,9 +337,28 @@ namespace MJAircraftApproach
             try
             {
                 if (__instance.runway.body == null) return true;
+
+                // An approach speed above 150 m/s makes the turn radius tens
+                // of kilometres wide - the aircraft then circles the field
+                // instead of turning in. Reset to the stock default once.
+                if (__instance.approachSpeed > 150.0)
+                {
+                    double bad = __instance.approachSpeed;
+                    __instance.approachSpeed.Val = 80.0;
+                    ScreenMessages.PostScreenMessage(
+                        string.Format("MJ: скорость захода {0:F0} м/с нереалистична — исправлено на 80 м/с", bad),
+                        6f, ScreenMessageStyle.UPPER_CENTER);
+                }
+
                 if (Approach.Step(__instance, out Vector3d target))
                 {
                     Approach.SharpenBank(__instance); // tighter turns on our phases
+                    // Refresh the descent target ourselves as well: it must be
+                    // the clamped value for this same target (our Postfix on
+                    // GetAutolandTargetVerticalSpeed), so the aircraft holds
+                    // its glide path even if a Drive loop skips the stock call.
+                    __instance.Autopilot.VertSpeedTarget =
+                        __instance.GetAutolandTargetVerticalSpeed(target);
                     __result = target;
                     return false; // skip MechJeb's broken approach geometry
                 }

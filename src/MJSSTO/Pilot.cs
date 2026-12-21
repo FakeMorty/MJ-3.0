@@ -67,8 +67,34 @@ namespace MJSSTO
         private Assessment.Result lastEval;
         private float lastEvalTime = -10f;
 
+        // Shared with MechJebModuleSSTO: when MechJeb is on the vessel, the
+        // panel is drawn as a native MechJeb window and this addon only flies.
+        internal static PilotWindow Instance;
+
+        private void Awake()
+        {
+            Instance = this;
+        }
+
+        // True when the MechJeb-integrated window owns the UI (module exists
+        // on the vessel's MechJeb); the standalone window then stands down.
+        private static bool MechJebShowsWindow()
+        {
+            try
+            {
+                Vessel v = FlightGlobals.ActiveVessel;
+                MechJebCore core = v == null ? null : v.GetMasterMechJeb();
+                return core != null && core.GetComputerModule<MechJebModuleSSTO>() != null;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private void OnGUI()
         {
+            if (MechJebShowsWindow()) return;
             if (GUI.Button(new Rect(430, 65, 190, 25), "MJ SSTO — автопилот")) visible = !visible;
             if (!visible) return;
             window = GUILayout.Window(724697, window, DrawWindow, "SSTO: оценка и автопилот");
@@ -81,7 +107,7 @@ namespace MJSSTO
             GUI.DragWindow();
         }
 
-        private void Draw()
+        internal void Draw()
         {
             GUILayout.Label("Цель (версия 1): высота и наклонение. RAAN не регулируется.");
             GUILayout.BeginHorizontal();
@@ -544,6 +570,7 @@ namespace MJSSTO
 
         private void OnDestroy()
         {
+            Instance = null;
             if (phase != Phase.Off)
             {
                 Throttle(0);
