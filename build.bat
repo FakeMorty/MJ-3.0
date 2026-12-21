@@ -52,17 +52,17 @@ echo .NET SDK installed - starting the build.
 echo.
 
 :build
-echo [1/3] Building MJCodeLocalization (Russian texts)...
+echo [1/4] Building MJCodeLocalization (Russian texts)...
 dotnet build "src\MJCodeLocalization\MJCodeLocalization.csproj" -c Release -p:KSPDir="%KSPDIR%" --nologo -v minimal
 if not "%ERRORLEVEL%"=="0" goto :fail
 
 echo.
-echo [2/3] Building MJAircraftApproach (approach and landing)...
+echo [2/4] Building MJAircraftApproach (approach and landing)...
 dotnet build "src\MJAircraftApproach\MJAircraftApproach.csproj" -c Release -p:KSPDir="%KSPDIR%" --nologo -v minimal
 if not "%ERRORLEVEL%"=="0" goto :fail
 
 echo.
-echo [3/3] Building MJAircraftDiagnostics (diagnostics window)...
+echo [3/4] Building MJAircraftDiagnostics (diagnostics window)...
 dotnet build "src\MJAircraftDiagnostics\MJAircraftDiagnostics.csproj" -c Release -p:KSPDir="%KSPDIR%" --nologo -v minimal
 if not "%ERRORLEVEL%"=="0" goto :fail
 

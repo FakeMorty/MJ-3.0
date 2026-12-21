@@ -7,7 +7,7 @@ namespace MJSSTO
     // Read-only capability panel in SPH/VAB. It never modifies the ship:
     // it scans parts, runs Assessment.Evaluate and prints the verdict with
     // formulas and assumptions.
-    [KSPAddon(KSPAddon.Startup.Editor, false)]
+    [KSPAddon(KSPAddon.Startup.EditorAny, false)]
     public sealed class EditorPanel : MonoBehaviour
     {
         private Rect window = new Rect(430, 110, 470, 430);
