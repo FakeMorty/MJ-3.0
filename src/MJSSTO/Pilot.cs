@@ -59,7 +59,6 @@ namespace MJSSTO
         private double pitchCurrent;
         private double phaseStart;
         private double rollDistance;
-        private bool switched;
         private bool gearUpDone;
         private readonly List<ModuleEngines> jetEngines = new List<ModuleEngines>();
         private readonly List<ModuleEngines> rocketEngines = new List<ModuleEngines>();
@@ -209,8 +208,17 @@ namespace MJSSTO
         private static double CurrentHeading(Vessel v)
         {
             Vector3d fwd = v.GetTransform().forward;
-            Vector3d north = v.northVector;
-            Vector3d east = v.eastVector;
+            Vector3d up = v.transform.up;
+            // Геометрический север/восток — по образцу stock Vessel,
+            // но без зависимости от скорости (на полосе она ≈ 0).
+            Vector3d north = Vector3d.Exclude(up, v.mainBody.transform.up);
+            if (north.sqrMagnitude < 1e-12)
+                north = Vector3d.Exclude(up, v.mainBody.transform.forward);
+            north = north.normalized;
+            Vector3d east = Vector3d.Cross(v.mainBody.angularVelocity, up);
+            if (east.sqrMagnitude < 1e-12)
+                east = Vector3d.Cross(up, north);
+            east = east.normalized;
             double h = Math.Atan2(Vector3d.Dot(fwd, east), Vector3d.Dot(fwd, north)) * Mathf.Rad2Deg;
             if (h < 0) h += 360.0;
             return h;
@@ -281,7 +289,6 @@ namespace MJSSTO
 
         private void DoSwitch()
         {
-            switched = true;
             foreach (var mm in multiModes)
             {
                 bool primaryIsAir = EngineHasAir(mm.PrimaryEngine);
@@ -351,7 +358,6 @@ namespace MJSSTO
             azimuth = LaunchAzimuth(targetIncDeg, vessel.latitude, out azNote);
             headingCurrent = CurrentHeading(vessel);
             pitchCurrent = 0;
-            switched = false;
             gearUpDone = false;
             rollDistance = 0;
 
@@ -360,8 +366,8 @@ namespace MJSSTO
             if (rocketEngines.Count == 0) { status = "Нет ракетных двигателей."; return; }
             EnsureAirModeAndIgnite();
 
-            vessel.ActionGroupSet(KSPActionGroup.Brakes, false);
-            vessel.SAS = false;
+            vessel.ActionGroups.SetGroup(KSPActionGroup.Brakes, false);
+            vessel.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
             core.Attitude.Enabled = true;
 
             phaseStart = Planetarium.GetUniversalTime();
@@ -451,7 +457,7 @@ namespace MJSSTO
 
                     if (!gearUpDone && agl > GearUpAgl)
                     {
-                        vessel.ActionGroupSet(KSPActionGroup.Gear, false);
+                        vessel.ActionGroups.SetGroup(KSPActionGroup.Gear, false);
                         gearUpDone = true;
                     }
 

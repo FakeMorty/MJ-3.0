@@ -35,7 +35,7 @@ namespace MJSSTO
         {
             try
             {
-                Ship ship = EditorLogic.fetch != null ? EditorLogic.fetch.ship : null;
+                ShipConstruct ship = EditorLogic.fetch != null ? EditorLogic.fetch.ship : null;
                 if (ship == null || ship.Parts == null) return false;
                 foreach (Part p in ship.Parts)
                 {
@@ -91,11 +91,11 @@ namespace MJSSTO
 
         private static Assessment.Result Scan()
         {
-            Ship ship = EditorLogic.fetch != null ? EditorLogic.fetch.ship : null;
+            ShipConstruct ship = EditorLogic.fetch != null ? EditorLogic.fetch.ship : null;
             if (ship == null || ship.Parts == null) return null;
             var snap = Assessment.Gather(ship.Parts);
             CelestialBody body = null;
-            try { body = FlightGlobals.getHomeBody(); } catch { body = null; }
+            try { body = FlightGlobals.GetHomeBody(); } catch { body = null; }
             return Assessment.Evaluate(snap, body, 80000, 0);
         }
     }
